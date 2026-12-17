@@ -4,11 +4,12 @@
 
 <p align="center"><img src="docs/nbeam.jpg" alt="Nbeam 3D Vision" width="420"></p>
 
-**La résurrection de l'émetteur NVIDIA 3D Vision** : Nbeam pilote directement l'émetteur USB, sans pilote d'affichage « 3D Vision » ni écran certifié. La 3D active fonctionne donc **partout sur le bureau, sur n'importe quel écran, même en fenêtré**, en capturant un programme précis. Les **changements de profil et les réglages des lunettes sont instantanés** : on règle en direct, et chaque jeu retrouve tout seul ses propres réglages.
+**La résurrection de l'émetteur NVIDIA 3D Vision** : Nbeam pilote directement l'émetteur USB, sans pilote d'affichage « 3D Vision » ni écran certifié. La 3D active fonctionne donc **partout sur le bureau, sur n'importe quel écran, même en fenêtré**, en capturant un programme précis. Et un jeu équipé d'un mod 3D à sortie **Katanga** (geo-11, wiz3D) peut envoyer ses deux yeux entiers directement à Nbeam (expérimental). Les **changements de profil et les réglages des lunettes sont instantanés** : on règle en direct, et chaque jeu retrouve tout seul ses propres réglages.
 
 Nbeam 3D Vision est une surcouche (overlay) Windows qui s'affiche par-dessus un jeu ou une vidéo et réunit, sur **n'importe quel écran** :
 
 - le **BFI** et le **balayage BFI via MPRT** pour supprimer le flou de mouvement d'un écran LCD/OLED rapide ;
+- l'effet **DLP RVB** : l'image change de couleur à chaque nouvelle image (rouge / cyan, ou rouge / vert / bleu), comme une roue chromatique DLP ;
 - la **3D active** (lunettes NVIDIA 3D Vision ou émetteur Arduino) à partir d'un contenu 3D en côte à côte, haut/bas, damier ou entrelacé (lignes ou colonnes), ou envoyé directement par le jeu (Katanga), avec ou sans les effets ci-dessus, ou depuis une image 2D grâce à l'IA ;
 - des **profils** par jeu, chargés automatiquement.
 
