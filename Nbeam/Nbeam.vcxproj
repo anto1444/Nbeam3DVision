@@ -140,6 +140,8 @@
   <ItemGroup>
     <ClInclude Include="CaptureBase.h" />
     <ClInclude Include="CaptureWGC.h" />
+    <ClInclude Include="KatangaLink.h" />
+    <ClInclude Include="KatangaSource.h" />
     <ClInclude Include="Charts.h" />
     <ClInclude Include="framework.h" />
     <ClInclude Include="Helpers.h" />
@@ -148,6 +150,7 @@
     <ClInclude Include="RenderContext.h" />
     <ClInclude Include="PhaseLock.h" />
     <ClInclude Include="Shaders\BfiSweepShader.h" />
+    <ClInclude Include="Shaders\DlpRvbShader.h" />
     <ClInclude Include="ShaderProfile.h" />
     <ClInclude Include="ShaderManager.h" />
     <ClInclude Include="SinglePassShaderProfile.h" />
@@ -180,6 +183,7 @@
   <ItemGroup>
     <ClCompile Include="CaptureBase.cpp" />
     <ClCompile Include="CaptureWGC.cpp" />
+    <ClCompile Include="KatangaSource.cpp" />
     <ClCompile Include="Charts.cpp" />
     <ClCompile Include="Common.cpp" />
     <ClCompile Include="Helpers.cpp" />

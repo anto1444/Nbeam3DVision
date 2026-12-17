@@ -114,6 +114,8 @@ void CaptureBase::Stop()
     m_stagingDevice       = nullptr;
     m_outputContext       = nullptr;
     m_captureDevice       = nullptr;
+    m_katanga.Reset();
+    m_katangaMono         = nullptr;
     m_stagingCopyRequired = false;
 }
 
@@ -136,6 +138,9 @@ bool CaptureBase::Poll(const winrt::com_ptr<ID3D11Texture2D>& outputTexture)
 void CaptureBase::CopyToOutput(const winrt::com_ptr<ID3D11Texture2D>& capturedFrame, int width, int height, const winrt::com_ptr<ID3D11Texture2D>& outputTexture, int srcX, int srcY)
 {
     if(m_stopping || !capturedFrame || width == 0 || height == 0)
+        return;
+
+    if(CopyKatanga(capturedFrame, width, height, outputTexture, srcX, srcY))
         return;
 
     if(m_options.crossAdapter)
@@ -173,6 +178,51 @@ void CaptureBase::CopyToOutput(const winrt::com_ptr<ID3D11Texture2D>& capturedFr
         // same adapter, just copy directly
         CopyTrimToOutputSize(m_outputContext.get(), outputTexture.get(), capturedFrame.get(), width, height, srcX, srcY);
     }
+}
+
+// true when the Katanga source filled the output (the double width picture of the 3D source; any other output is a normal 2D capture)
+bool CaptureBase::CopyKatanga(const winrt::com_ptr<ID3D11Texture2D>& capturedFrame, int width, int height, const winrt::com_ptr<ID3D11Texture2D>& outputTexture, int srcX, int srcY)
+{
+    if(m_options.emitter.sourceFormat != StereoSource::Katanga || m_options.crossAdapter)
+        return false;
+    D3D11_TEXTURE2D_DESC out {};
+    outputTexture->GetDesc(&out);
+    if(out.Width != m_options.outputWidth * 2)
+        return false;
+
+    winrt::com_ptr<ID3D11Device> device;
+    m_outputContext->GetDevice(device.put());
+    if(m_katanga.Update(device.get()) && m_katanga.Draw(m_outputContext.get(), outputTexture.get(), SdrWhiteScale()))
+        return true;
+
+    // nothing published yet: the captured window in 2D, in both halves
+    D3D11_TEXTURE2D_DESC half = out;
+    half.Width /= 2;
+    half.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
+    half.MiscFlags = 0;
+    D3D11_TEXTURE2D_DESC have {};
+    if(m_katangaMono)
+        m_katangaMono->GetDesc(&have);
+    winrt::com_ptr<ID3D11Device> monoDevice;
+    if(m_katangaMono)
+        m_katangaMono->GetDevice(monoDevice.put());
+    if(!m_katangaMono || monoDevice.get() != device.get() || have.Width != half.Width || have.Height != half.Height || have.Format != half.Format)
+    {
+        g_scaler.rtvs.erase(m_katangaMono.get());
+        m_katangaMono = nullptr;
+        winrt::com_ptr<ID3D11RenderTargetView> rtv;
+        if(FAILED(device->CreateTexture2D(&half, nullptr, m_katangaMono.put())) || FAILED(device->CreateRenderTargetView(m_katangaMono.get(), nullptr, rtv.put())))
+        {
+            m_katangaMono = nullptr;
+            return true;
+        }
+        const float black[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+        m_outputContext->ClearRenderTargetView(rtv.get(), black);
+    }
+    CopyTrimToOutputSize(m_outputContext.get(), m_katangaMono.get(), capturedFrame.get(), width, height, srcX, srcY);
+    m_outputContext->CopySubresourceRegion(outputTexture.get(), 0, 0, 0, 0, m_katangaMono.get(), 0, nullptr);
+    m_outputContext->CopySubresourceRegion(outputTexture.get(), 0, half.Width, 0, 0, m_katangaMono.get(), 0, nullptr);
+    return true;
 }
 
 void CaptureBase::CopyStagingToOutput(const winrt::com_ptr<ID3D11Texture2D>& outputTexture)

@@ -25,7 +25,8 @@ enum class StereoSource : int
     Checkerboard    = 3, // left on (x+y) even pixels, right on odd pixels
     AiDepth         = 4, // plain 2D picture: an AI depth map is estimated and both eyes are synthesized from it
     InterlacedH     = 5, // left eye on even rows, right eye on odd rows (row interleaved)
-    InterlacedV     = 6  // left eye on even columns, right eye on odd columns (column interleaved)
+    InterlacedV     = 6, // left eye on even columns, right eye on odd columns (column interleaved)
+    Katanga         = 7  // both eyes whole, side by side, published by the game (geo-11, wiz3D...) in a shared texture
 };
 
 // Watchdog of Window.cpp (runtime only): the renderer notes each picture presented and each graphics card loss; Nbeam restarts completely when

@@ -140,8 +140,10 @@ private:
     long long           m_lastZeroNudgeQpc { 0 }; // last correction made without a missed refresh behind it
     std::atomic<long long> m_lastSentQpc { 0 };      // the last signal sent (sync thread): when, and for which eye
     std::atomic<int>       m_lastSentEye { -1 };
-    std::atomic<int>       m_repeatEye { -1 };       // a signal to send again as soon as its time has come (-1 = none), see the Offset correction method 1
-    std::atomic<long long> m_repeatDue { 0 };
+    // signals to send as soon as their time has come (-1 = none), see the Offset correction method 1: slot 0 puts the eye that was cut short back (it stays open
+    // for the refresh that came late), slot 1 sends the early signal again at its right time
+    std::atomic<int>       m_repeatEye[2] { -1, -1 };
+    std::atomic<long long> m_repeatDue[2] { 0, 0 };
     void                   SendRepeat(bool wait);
     long long           m_tentShift { 0 };        // waiting signals already moved on a first reading of a new screen delay (QPC), 0 = none
     long long           m_tentDelta { 0 };

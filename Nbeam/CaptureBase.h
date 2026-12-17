@@ -9,6 +9,7 @@ MIT License
 
 #include "Common.h"
 #include "Watcher.h"
+#include "KatangaSource.h"
 
 namespace Nbeam
 {
@@ -58,6 +59,11 @@ private:
 
     void CopyTrimToOutputSize(ID3D11DeviceContext* context, ID3D11Texture2D* output, ID3D11Texture2D* source, int width, int height, int srcX, int srcY);
     void CopyStagingToOutput(const winrt::com_ptr<ID3D11Texture2D>& outputTexture);
+
+    // Katanga source: the captured window gives the rhythm (one frame each time the game presents), the picture is the one the game publishes
+    KatangaReceiver                 m_katanga;
+    winrt::com_ptr<ID3D11Texture2D> m_katangaMono; // nothing published: the window in 2D, the same for both eyes
+    bool CopyKatanga(const winrt::com_ptr<ID3D11Texture2D>& capturedFrame, int width, int height, const winrt::com_ptr<ID3D11Texture2D>& outputTexture, int srcX, int srcY);
 };
 
 } // namespace Nbeam

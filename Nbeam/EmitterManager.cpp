@@ -66,7 +66,8 @@ bool EmitterManager::Start(StereoEmitterSettings* settings, const EmitterEnv& en
     m_tentShift      = 0;
     m_lastSentQpc    = 0;
     m_lastSentEye    = -1;
-    m_repeatEye      = -1;
+    m_repeatEye[0]   = -1;
+    m_repeatEye[1]   = -1;
     m_tentDelta      = 0;
     m_tentFailedQpc  = 0;
     m_media          = nullptr;
@@ -574,13 +575,25 @@ bool EmitterManager::ScanoutTime(long long& vblankQpc)
         {
             const long long now  = Qpc();
             const long long sent = m_lastSentQpc.load();
-            if(sent != 0 && (double)(now - sent) < 3.0 * m_refreshQpc && m_lastSentEye.load() >= 0 && m_repeatEye.load() < 0)
+            if(sent != 0 && (double)(now - sent) < 3.0 * m_refreshQpc && m_lastSentEye.load() >= 0 && m_repeatEye[0].load() < 0 && m_repeatEye[1].load() < 0)
             {
-                m_repeatDue = (std::max)(now, sent + (long long)((double)(delta - m_delta) * m_refreshQpc));
-                m_repeatEye = m_lastSentEye.load();
+                const long long late    = (long long)((double)(delta - m_delta) * m_refreshQpc); // how late the screen showed the frame
+                const long long rightAt = sent + late;
+                const int       eye     = m_lastSentEye.load();
+                // the eye that was cut short is put back at once while the screen still shows its picture (if the late refresh is not over yet)...
+                const bool putBack = now + (long long)(0.0003 * (double)m_qpcFreq) < rightAt;
+                if(putBack)
+                {
+                    m_repeatDue[0] = now;
+                    m_repeatEye[0] = 1 - eye;
+                }
+                // ...and the early signal is sent again at its right time
+                m_repeatDue[1] = (std::max)(now, rightAt);
+                m_repeatEye[1] = eye;
                 m_cv.notify_one();
-                char buf[160];
-                snprintf(buf, sizeof(buf), "early signal sent again: +%lld refresh(es), %.1f ms after the first one", delta - m_delta, (double)(m_repeatDue.load() - sent) * 1000.0 / (double)m_qpcFreq);
+                char buf[200];
+                snprintf(buf, sizeof(buf), "early signal sent again: +%lld refresh(es), %.1f ms after the first one%s", delta - m_delta, (double)(m_repeatDue[1].load() - sent) * 1000.0 / (double)m_qpcFreq,
+                         putBack ? ", the eye cut short is put back first" : "");
                 LsLogAsync(buf);
             }
         }
@@ -887,20 +900,23 @@ void EmitterManager::TraceTick(long long now)
 // at its right time. Called by the sync thread: waiting for it (idle thread), or just sending it when its time has come (busy waiting for the next signal).
 void EmitterManager::SendRepeat(bool wait)
 {
-    const int eye = m_repeatEye.load();
-    if(eye < 0)
-        return;
-    const long long due = m_repeatDue.load();
-    while(wait && !m_stop && Qpc() < due)
-        YieldProcessor();
-    if(Qpc() < due)
-        return;
-    if(m_repeatEye.exchange(-1) < 0)
-        return;
-    for(auto& e : m_emitters)
-        if(!e->IsOnScreen())
-            e->Sync((Eye)eye);
-    Rec('Y', eye);
+    for(int slot = 0; slot < 2; slot++)
+    {
+        const int eye = m_repeatEye[slot].load();
+        if(eye < 0)
+            continue;
+        const long long due = m_repeatDue[slot].load();
+        while(wait && !m_stop && Qpc() < due)
+            YieldProcessor();
+        if(Qpc() < due)
+            continue;
+        if(m_repeatEye[slot].exchange(-1) < 0)
+            continue;
+        for(auto& e : m_emitters)
+            if(!e->IsOnScreen())
+                e->Sync((Eye)eye);
+        Rec('Y', eye, slot);
+    }
 }
 
 void EmitterManager::ThreadProc()
@@ -924,7 +940,7 @@ void EmitterManager::ThreadProc()
         Request r;
         {
             std::unique_lock<std::mutex> l(m_mutex);
-            m_cv.wait(l, [&] { return m_stop || !m_queue.empty() || m_repeatEye.load() >= 0; });
+            m_cv.wait(l, [&] { return m_stop || !m_queue.empty() || m_repeatEye[0].load() >= 0 || m_repeatEye[1].load() >= 0; });
             if(m_stop)
                 return;
             if(m_queue.empty())

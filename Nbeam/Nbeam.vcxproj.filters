@@ -65,6 +65,12 @@
     <ClInclude Include="UI.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="KatangaLink.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="KatangaSource.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="CaptureWGC.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -87,6 +93,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Shaders\BfiSweepShader.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Shaders\DlpRvbShader.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ShaderProfile.h">
@@ -136,6 +145,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="UI.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="KatangaSource.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="CaptureWGC.cpp">

@@ -6,6 +6,7 @@ MIT License
 */
 
 #include "stdafx.h"
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 
@@ -20,7 +21,15 @@ void SinglePassShaderProfile::SetShader(const wchar_t* filename, D3D10_SHADER_MA
     // the .hlsl file is read here and compiled through the bytecode cache (it has no #include)
     std::string source;
     {
-        std::ifstream in(filename, std::ios::binary);
+        // relative to the folder of the exe, not to the current folder of the process (a file dialog changes it: "Unable to open shader file")
+        std::filesystem::path path(filename);
+        if(path.is_relative())
+        {
+            wchar_t exe[MAX_PATH * 2] = {};
+            GetModuleFileNameW(nullptr, exe, MAX_PATH * 2);
+            path = std::filesystem::path(exe).parent_path() / path;
+        }
+        std::ifstream in(path, std::ios::binary);
         if(!in)
             throw std::runtime_error("Unable to open shader file:\n" + Helpers::WCharToString(filename));
         source.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());

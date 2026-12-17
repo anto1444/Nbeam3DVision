@@ -16,6 +16,7 @@ MIT License
 #include "Gamepad.h"
 #include "Helpers.h"
 #include "CarTest.h"
+#include "KatangaSource.h"
 #include "HudFont.h"
 #include <shellapi.h>
 #include <commctrl.h>
@@ -128,7 +129,7 @@ static FILE* OpenCrashLog(const char* what, unsigned code)
         return nullptr;
     SYSTEMTIME t;
     GetLocalTime(&t);
-    fprintf(f, "=== %04d-%02d-%02d %02d:%02d:%02d  Nbeam 3.1.0  %s 0x%08X  thread %lu (%s)\n", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, what, code,
+    fprintf(f, "=== %04d-%02d-%02d %02d:%02d:%02d  Nbeam 3.2.0  %s 0x%08X  thread %lu (%s)\n", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, what, code,
             GetCurrentThreadId(), GetCurrentThreadId() == s_mainThreadId ? "main" : "other (render / emitter / AI)");
     return f;
 }
@@ -238,10 +239,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance
 {
     UNREFERENCED_PARAMETER(hPrevInstance);
     InstallCrashLog(); // Nbeam_crash.txt next to the exe if Nbeam crashes
+    // the Katanga source checked without any window (result in log\katanga_selftest.txt)
+    if(lpCmdLine && wcsstr(lpCmdLine, L"/katangatest"))
+        return ::Nbeam::KatangaSelfTest();
     std::thread([] { ::Nbeam::MissingAiFilesNextToExe(); ::Nbeam::StereoConverter::WarmCache(); }).detach(); // AI files and 3D shaders looked at / compiled once, off the render thread
     // the motion test: a process of its own, started by Nbeam (no single instance check, nothing else of Nbeam)
     if(lpCmdLine && wcsstr(lpCmdLine, L"/cartest"))
         return ::Nbeam::RunCarTest(hInstance, lpCmdLine);
+    ::Nbeam::KatangaReceiver::CreateSetupMutex(); // (the viewer side makes it, before the game starts)
     s_startHidden = lpCmdLine && wcsstr(lpCmdLine, L"/tray") != nullptr;
     // started by the watchdog (a complete restart): waits until the previous Nbeam has left (it holds the single instance), 20 s at most
     if(lpCmdLine && wcsstr(lpCmdLine, L"/noreadback"))
@@ -3134,7 +3139,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         // Auto source found a 3D format (or the window changed: 0 = 2D): the 3D source format changes as if it was chosen by hand
         auto& o = s_nbeam.m_options;
         auto& e = o.emitter;
-        if(e.autoSource && (wParam <= 3 || wParam == 5 || wParam == 6) && (int)e.sourceFormat != (int)wParam)
+        if(e.autoSource && e.sourceFormat != ::Nbeam::StereoSource::Katanga && (wParam <= 3 || wParam == 5 || wParam == 6) && (int)e.sourceFormat != (int)wParam)
         {
             e.sourceFormat = (::Nbeam::StereoSource)wParam;
             o.liveReload   = true;

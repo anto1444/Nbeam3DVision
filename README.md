@@ -1,6 +1,6 @@
 # Nbeam 3D Vision
 
-**Version 3.1.0 — par anto1444, 2026**
+**Version 3.2.0 — par anto1444, 2026**
 
 <p align="center"><img src="docs/nbeam.jpg" alt="Nbeam 3D Vision" width="420"></p>
 
@@ -9,7 +9,7 @@
 Nbeam 3D Vision est une surcouche (overlay) Windows qui s'affiche par-dessus un jeu ou une vidéo et réunit, sur **n'importe quel écran** :
 
 - le **BFI** et le **balayage BFI via MPRT** pour supprimer le flou de mouvement d'un écran LCD/OLED rapide ;
-- la **3D active** (lunettes NVIDIA 3D Vision ou émetteur Arduino) à partir d'un contenu 3D en côte à côte, haut/bas, damier ou entrelacé (lignes ou colonnes), avec ou sans les effets ci-dessus, ou depuis une image 2D grâce à l'IA ;
+- la **3D active** (lunettes NVIDIA 3D Vision ou émetteur Arduino) à partir d'un contenu 3D en côte à côte, haut/bas, damier ou entrelacé (lignes ou colonnes), ou envoyé directement par le jeu (Katanga), avec ou sans les effets ci-dessus, ou depuis une image 2D grâce à l'IA ;
 - des **profils** par jeu, chargés automatiquement.
 
 > **Attention** — ce logiciel produit des images qui clignotent très vite. Prudence si vous êtes photosensible.
@@ -24,7 +24,7 @@ Au tout premier lancement (quand le dossier `Profils` est créé), Nbeam affiche
 
 - Windows 10 (1903) ou 11, 64 bits, carte graphique DirectX 11 (RTX 3050 ou AMD équivalent recommandé).
 - Processeur : **4 cœurs / 8 threads minimum** (Intel Core i5 de 8e génération ou AMD Ryzen 3 3100), **6 cœurs / 12 threads recommandé** (Intel Core i5-10400 ou AMD Ryzen 5 3600 et plus récents). Nbeam garde un thread à haute priorité pour le rendu et un autre pour la synchro des lunettes, et le beam racing occupe un cœur pendant l'attente ; le jeu doit garder assez de cœurs libres. La 2D vers 3D (IA) tourne sur la carte graphique (DirectML) ; sur le processeur seul, elle demande un processeur bien plus puissant.
-- Écran : **100 Hz minimum** pour la 3D **ou** le BFI, **240 Hz ou plus** pour les deux ensemble. Idéal : un écran **OLED**, ou un LCD à temps de réponse rapide.
+- Écran : **80 Hz minimum** (100 Hz recommandé pour la 3D **ou** le BFI), **240 Hz ou plus** pour les deux ensemble. Idéal : un écran **OLED**, ou un LCD à temps de réponse rapide.
 - 3D NVIDIA : l'émetteur USB et son pilote. 3D Arduino : un émetteur compatible sur un port COM.
 
 ## Démarrage rapide
@@ -37,7 +37,7 @@ Principe : Nbeam **capture** l'écran ou la fenêtre d'un programme, applique l'
 
 ## Choix de l'effet : BFI ou balayage MPRT
 
-Dans « Shader », un **interrupteur vertical** choisit l'effet : **BFI** en haut, **Balayage MPRT** en bas.
+Dans « Shader », la liste déroulante **Effet** choisit **BFI** ou **DLP RVB**. Avec BFI, l'interrupteur **Balayage MPRT** (activé = balayage MPRT, désactivé = BFI normal) choisit entre les deux. **DLP RVB** : l'image change de couleur à chaque nouvelle image (rouge / cyan, ou rouge / vert / bleu avec la case **3 couleurs**) et garde cette couleur pendant toutes ses sous-images, comme une roue chromatique DLP.
 
 ## BFI
 
@@ -79,14 +79,15 @@ Avec la **2D vers 3D (IA)**, le tampon d'image fonctionne comme ailleurs. La syn
 
 ## 3D active
 
-- **Formats** : côte à côte (SBS), haut/bas (TB), damier, entrelacé horizontal (œil gauche sur les lignes paires, droit sur les impaires), entrelacé vertical (idem avec les colonnes), ou **2D vers 3D (IA)**.
+- **Formats** : côte à côte (SBS), haut/bas (TB), damier, entrelacé horizontal (œil gauche sur les lignes paires, droit sur les impaires), entrelacé vertical (idem avec les colonnes), **Katanga (envoyée par le jeu)** ou **2D vers 3D (IA)**.
+- **Katanga** (expérimental) : pour un jeu lancé avec un mod 3D à sortie Katanga (geo-11 : `direct_mode = katanga_vr` dans `d3dxdm.ini` ; wiz3D). Le mod remet les deux yeux, entiers, directement à Nbeam : rien n'est écrasé. Capturez le programme du jeu et réglez le mod sur cette sortie avant de le lancer. Le panneau 3D indique l'état de la connexion (image en 2D en attendant). Si les yeux sont inversés, utilisez **Inverser les yeux**.
 - **Source auto** (interrupteur au-dessus de « Format de la source 3D », qui est masqué tant qu'elle est activée) : Nbeam utilise une technique de détection automatique par algorithme sur l'image capturée et passe tout seul sur le format 3D détecté (SBS, TB, damier, entrelacé horizontal ou vertical), comme si vous l'aviez choisi. Rien ne change tant qu'aucune source 3D n'est trouvée ; pour changer le format à la main, désactivez-la.
 - **SBS complet** (expérimental) : Nbeam redimensionne la fenêtre du jeu à deux fois la largeur de l'écran pour que chaque moitié soit un œil entier, sans déformation (capture de jeu uniquement).
 - **Mini menu 3D** (bouton de l'émetteur) : la molette navigue, un clic sélectionne un réglage, la molette le règle, un clic valide ; le mini menu ne s'ouvre qu'en capture de jeu ; en mode bureau (effets activés ou non), le bouton sert uniquement à ajouter le programme aux profils, exactement comme le raccourci « Ajouter le programme aux profils », et la notification s'affiche dans le coin de la bannière même quand les effets sont désactivés. Le HUD et le mini menu ne sont jamais affichés ensemble (afficher le HUD ferme le mini menu), et la fréquence de l'émetteur ne se change pas depuis le mini menu avec la synchro Auto ou la source auto. Pendant un réglage, un curseur arrondi aux couleurs d'accent remplace le menu. La dernière ligne, « Désactiver les effets », coupe les effets.
-- La bascule des yeux se fait à Hz de l'écran ÷ sous-images ; chaque œil reçoit la moitié. En 3D, les sous-images sont **liées à la fréquence de l'émetteur** (480 Hz et émetteur à 120 Hz → 4). La case **Auto** de la synchronisation détecte la fréquence de l'émetteur entre 80 et 165 Hz (hors de cette plage, rien ne se passe et l'émetteur reste éteint).
+- La bascule des yeux se fait à Hz de l'écran ÷ sous-images ; chaque œil reçoit la moitié. En 3D, les sous-images sont **liées à la fréquence de l'émetteur** (480 Hz et émetteur à 120 Hz → 4). Avec une seule sous-image (Hz de l'écran = Hz de l'émetteur), la section Rendu / Shader est inactive. La case **Auto** de la synchronisation détecte la fréquence de l'émetteur entre 80 et 165 Hz (hors de cette plage, rien ne se passe et l'émetteur reste éteint).
 - **Synchro des lunettes automatique** : les lunettes suivent les vrais rafraîchissements de l'écran (statistiques DXGI) dès que Windows les fournit, sinon la synchronisation classique prend le relais ; une ligne sous « Inverser les yeux » indique le mode utilisé. Le **Sync Offset** est toujours compté depuis l'affichage réel de l'image : changer les images en file ou de mode de synchro ne le dérègle pas. Une image envoyée en retard (surcharge, chargement du jeu) est remise sur le rythme régulier de l'écran, les lunettes ne se décalent plus.
 - Réglez d'abord **Sync Offset**, puis **Open Duration**, en regardant l'image à travers les lunettes, **avec les raccourcis clavier** (le HUD affiché fausse le rythme).
-- **Correction de l'offset** (au-dessus de « Inverser les yeux », désactivée par défaut) : à basse file d'images, l'écran décale parfois l'image d'un rafraîchissement (micro-désynchronisation des lunettes). Avec cette option, Nbeam règle alors la durée d'ouverture 1 µs en dessous de la valeur que vous avez réglée, puis de nouveau sur cette valeur à la fois suivante ; l'émetteur redémarre ainsi son offset. Seule la valeur que vous avez réglée est enregistrée. Avec des sous-images noires (BFI / balayage MPRT), le changement part dans la première image noire. Au plus deux fois par seconde. **Attention : ce paramètre peut créer de légers scintillements ; si vous y êtes sensible, désactivez-le et augmentez les images en file.**
+- **Correction de l'offset** (au-dessus de « Inverser les yeux », désactivée par défaut) : à basse file d'images, l'écran décale parfois l'image d'un rafraîchissement (micro-désynchronisation des lunettes). Avec cette option, Nbeam règle alors la durée d'ouverture 1 µs en dessous de la valeur que vous avez réglée, puis de nouveau sur cette valeur à la fois suivante ; l'émetteur redémarre ainsi son offset. Seule la valeur que vous avez réglée est enregistrée. Avec des sous-images noires (BFI / balayage MPRT), le changement part dans la première image noire. Au plus deux fois par seconde. La liste **Méthode de correction** propose aussi **Signal en avance renvoyé** : après un rafraîchissement manqué, l'œil coupé trop tôt est remis puis le signal est renvoyé à son bon moment, sans changer l'Open Duration (donc sans scintillement). **Attention : ce paramètre peut créer de légers scintillements ; si vous y êtes sensible, désactivez-le et augmentez les images en file.**
 - **Suivi d'événements** : la touche O (3D active) enregistre les 3 dernières secondes du timing des lunettes dans `log\Nbeam_desync.log`, à presser juste après une désynchronisation pour voir quand elle s'est produite. Tous les fichiers de suivi (`Nbeam_ls.log`, `Nbeam_desync.log`, `Nbeam_emitter_input.log`, rapport de plantage) sont rangés dans le dossier **`log`**, à côté de l'exe. L'option « Enregistrer le journal d'événements » (section Application, activée par défaut) coupe tout le suivi d'événements quand elle est décochée.
 - Le **tearing** (option des images en file, 0 = tearing autorisé) donne la latence la plus basse en 2D ; le **contrôle du tearing** place la ligne de déchirure (0 = tout en haut, masquée).
 - **Beam racing** (avec les images en file à 0) : Nbeam lit la position réelle du balayage de l'écran et n'envoie l'image que là où la déchirure ne se voit pas. BFI et image simple : juste avant le retour vertical (aucune déchirure visible). Balayage MPRT (balayage haut-bas ou bas-haut) : aussi au-dessus des bandes allumées, pour une latence plus basse. L'**avance du tearing** compense le délai d'envoi (augmentez-la si une déchirure apparaît en haut de l'image). Occupe un cœur du processeur ; nécessite un écran dont la position de balayage est lisible et rien par-dessus la fenêtre de Nbeam. Fonction expérimentale. **Inactif en 3D** : les lunettes gardent la synchronisation classique.
@@ -158,6 +159,8 @@ Nbeam 3D Vision repose sur le travail d'autres auteurs, un grand merci à eux :
 - **[ONNX Runtime](https://github.com/microsoft/onnxruntime)** (Microsoft, MIT) et **[DirectML](https://github.com/microsoft/DirectML)** : l'inférence IA.
 - **[Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2)** : le modèle de profondeur pour la 2D vers 3D. Le modèle n'est **pas distribué** avec Nbeam : sa licence dépend de sa taille (la version Small est en Apache-2.0, les plus grandes sont en usage non commercial), vérifiez celle du modèle que vous utilisez.
 - **[WibbleWobble](https://github.com/PHARTGAMES/WibbleWobbleCore)** (PHARTGAMES, GPL-3.0) : l'inspiration de la 3D active sur écran quelconque et de ses réglages (synchronisation, durée d'ouverture, inversion des yeux).
+- **[Katanga](https://github.com/bo3b/katanga)** (bo3b) : le mode de partage d'image par lequel Nbeam reçoit les deux yeux d'un jeu.
+- **DLP Rainbow** (filtre ReShade) : l'idée de l'effet DLP RVB.
 - **[mINI](https://github.com/metayeti/mINI)** de Danijel Durakovic (licence MIT) : la lecture et l'écriture des fichiers `.ini` des profils.
 - **[stb](https://github.com/nothings/stb)** de Sean Barrett (domaine public / MIT), livré avec Dear ImGui : rendu des polices.
 
