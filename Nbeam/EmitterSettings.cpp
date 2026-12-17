@@ -1,5 +1,5 @@
 /*
-Nbeam 3D Vision: shader effect overlay -- emitter settings <-> Nbeam ini ([emitter] section)
+Nbeam 3D Vision: shader effect overlay -- emitter settings <-> ShaderBeam.ini ([emitter] section)
 MIT License
 */
 
@@ -87,9 +87,9 @@ void LoadEmitterSettings(const mINI::INIStructure& ini, StereoEmitterSettings& s
         return;
     const auto e = ini.get("emitter");
     int src = (int)s.sourceFormat;
-    Get(e, "sourceFormat", src, 0, 6);
+    Get(e, "sourceFormat", src, 0, 7);
     const bool hasAuto = e.has("autoSource"); // (old files without it: 5 was the old "Auto" format)
-    s.sourceFormat = (StereoSource)(src <= 4 || (hasAuto && src <= 6) ? src : 0);
+    s.sourceFormat = (StereoSource)(src <= 4 || (hasAuto && src <= 7) ? src : 0);
     if(e.has("autoSource"))
         Get(e, "autoSource", s.autoSource);
     if(src == 5 && !hasAuto)

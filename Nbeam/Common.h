@@ -209,6 +209,8 @@ struct Options
     // experimental Full SBS (SBS only): needs a game capture and an output that does not cover the game (not "Process" output)
     bool FullSbsAvailable() const { return captureWindow != 0 && !outputOnProcess && !processOutput; }
     bool FullSbsActive() const { return emitter.sourceFormat == StereoSource::SideBySide && emitter.fullSbs && FullSbsAvailable(); }
+    // the 3D source picture is twice the screen width (both eyes whole): Full SBS, and Katanga
+    bool DoubleWidthSource() const { return FullSbsActive() || emitter.sourceFormat == StereoSource::Katanga; }
     bool Stereo3DWanted() const { return StereoManual() && StereoRateOk() && QueueAllows3D(); }
     bool StereoAllowed() const { return Stereo3DWanted() && !emitter.fpsCapped && !emitter.fullSbsBad; } // (capped: the game runs too fast for stable 3D)
     // game frame rate above which 3D is switched off for stability: half the highest emitter rate + 5 fps (480 Hz: 160 Hz -> 85 fps;
@@ -459,4 +461,6 @@ extern std::atomic<long long> g_desyncRequestQpc;
 extern std::atomic<bool> g_logEnabled;
 void DeleteEventLogs(); // deletes the files of the events (log folder, and next to the exe for the ones of older versions): Nbeam_ls.log, Nbeam_desync.log, Nbeam_crash.txt, Nbeam_emitter_input.log
 void LsLogFlush(); // waits until every queued line is in the file (before leaving the process)
+// Windows "SDR content brightness" of the output screen as an scRGB multiplier (1 = 80 nits; 1 when Windows HDR is off), see UI.cpp
+float SdrWhiteScale();
 } // namespace Nbeam

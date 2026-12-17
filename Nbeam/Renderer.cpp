@@ -486,9 +486,9 @@ void Renderer::Render(bool present, bool ui)
     }
 
     // one subframe per content frame: nothing to simulate, the picture goes through untouched (no gamma / gain / blur of the shader)
-    if(Bypassing() || (m_options.subFrames <= 1 && !m_stereoActive))
+    if(Bypassing() || m_options.subFrames <= 1) // (also in 3D: the eye pictures go through untouched, as the shader section is off)
     {
-        if(m_stereoActive && EffectsOff() && m_options.FullSbsActive())
+        if(m_stereoActive && EffectsOff() && m_options.DoubleWidthSource())
         {
             D3D11_BOX box { 0, 0, 0, (UINT)m_options.outputWidth, (UINT)m_options.outputHeight, 1 }; // (the raw picture is twice as wide: its left half)
             m_renderContext.deviceContext->CopySubresourceRegion(m_renderContext.outputTexture.get(), 0, 0, 0, 0, m_stereoRaw.get(), 0, &box);
@@ -2341,9 +2341,9 @@ void Renderer::CreateInputs()
             rawDesc.BindFlags |= D3D11_BIND_RENDER_TARGET; // (capture scaling)
         std::vector<uint32_t>  rawInit;
         D3D11_SUBRESOURCE_DATA rawData = data;
-        if(m_options.FullSbsActive())
+        if(m_options.DoubleWidthSource())
         {
-            // Full SBS: the captured picture is twice the screen width (both eyes at full size), the capture fits it in this texture
+            // Full SBS / Katanga: the captured picture is twice the screen width (both eyes at full size), the capture fits it in this texture
             rawDesc.Width = rawDesc.Width * 2;
             rawInit.assign((size_t)rawDesc.Width * rawDesc.Height * formatWidth, 0u);
             rawData.pSysMem          = rawInit.data();

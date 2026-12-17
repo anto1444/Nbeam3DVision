@@ -1,29 +1,24 @@
-# Nbeam 3D Vision 3.1.0
+# Nbeam 3D Vision 3.2.0
 
-Mise à jour de la version 3.0.0 : un effet de balayage unique et sans frange de couleur (**Balayage BFI via MPRT**), choisi par un interrupteur vertical, une lumière et des couleurs fidèles en HDR, une gestion des profils simplifiée et les journaux rangés dans un dossier **log**. Vos profils et réglages sont conservés (les profils sont convertis tout seuls).
-
-> **À savoir après la mise à jour** : le shader `Shaders\CRTBeamSimulator.hlsl` est remplacé par `Shaders\bfi.hlsl` (vous pouvez supprimer l'ancien) ; le réglage Gamma disparaît ; le bouton Supprimer de la gestion des profils est retiré ; les anciens fichiers `.log` à côté de l'exe ne servent plus.
+Mise à jour de la version 3.1.0 : la source 3D **Katanga** (images envoyées directement par le jeu), un nouvel effet **DLP RVB** et un sélecteur d'effet en liste déroulante. Vos profils et réglages sont conservés.
 
 ## Nouveautés
 
-### Effets
-- **Deux effets seulement : BFI et Balayage BFI via MPRT**, choisis par un **interrupteur vertical** (haut = BFI, bas = balayage MPRT) à la place de la liste « Type ». Le balayage MPRT remplace le CRT Beam Simulator et le Faisceau MPRT. Les profils existants sont convertis : CRT Beam Simulator et Faisceau MPRT → balayage, BFI simple → BFI.
-- **Pas de frange de couleur** : chaque pixel reçoit une seule impulsion de lumière, aussi longue que son canal le plus fort et partagée par ses trois canaux de couleur. Un bord saturé en mouvement (un rouge vif sur fond sombre) garde sa teinte, et chaque canal reçoit toujours exactement sa lumière.
-- **Lumière et couleurs fidèles, y compris en HDR (float16)** : courbe sRGB standard exacte et fixe (le réglage **Gamma** est supprimé), pas de perte de luminosité sur les pixels très clairs (une impulsion plus longue qu'un cycle est raccourcie et rendue plus lumineuse sur les trois canaux : même énergie, même teinte).
-- **Synchro BFI « Hybride » supprimée** : les profils qui l'utilisaient passent en **Calage de phase**.
-- **Calage de phase sans micro-scintillement** : dans un cycle raccourci, le balayage MPRT s'étend sur toute l'image (avant, la dernière bande restait noire le temps d'un cycle), et la luminosité du BFI est corrigée aussi avec une image encodée en gamma et des images sombres partielles (erreur jusqu'à 23 % avant) ; cette correction se fait dans la même passe que l'effet, sans passe supplémentaire sur l'image.
+### 3D
+- **Nouvelle source 3D « Katanga (envoyée par le jeu) »** (expérimentale) : un jeu lancé avec un mod 3D à sortie Katanga (geo-11 avec `direct_mode = katanga_vr` dans `d3dxdm.ini`, wiz3D) remet les deux yeux, entiers, directement à Nbeam : rien n'est écrasé. Le panneau 3D indique si le jeu est connecté ; en attendant, l'image est affichée en 2D.
+- **Correction de l'offset, méthode « Signal en avance renvoyé »** : l'œil coupé trop tôt est d'abord remis, pour qu'il reste ouvert pendant le rafraîchissement en retard, puis le signal est renvoyé à son bon moment.
 
-### Profils et journaux
-- **Gérer les profils** : « Profil à régler » passe en première ligne de **Test de mouvement** ; le bouton **Supprimer** est retiré ; le bouton **Explorateur** est à côté de **Enregistrer sous**.
-- **Journaux** : tous les fichiers de suivi (`Nbeam_ls.log`, `Nbeam_desync.log`, `Nbeam_emitter_input.log`, rapport de plantage) sont rangés dans le dossier **`log`**, à côté de l'exe.
+### Effets
+- **DLP RVB** : un nouvel effet à part, l'image change de couleur à chaque nouvelle image (rouge / cyan, ou rouge / vert / bleu avec la case **3 couleurs**) et garde cette couleur pendant toutes ses sous-images, comme une roue chromatique DLP.
+- **Liste déroulante « Effet »** (BFI ou DLP RVB). Avec BFI, l'interrupteur horizontal **Balayage MPRT** (activé = balayage MPRT, désactivé = BFI normal) remplace l'ancien interrupteur vertical.
 
 ### Interface
-- Info-bulles, avertissements et traductions (français / anglais) mis à jour pour les deux effets ; texte d'aide du sélecteur d'effet.
-- Version 3.1.0 affichée dans le bandeau, la fenêtre « À propos » et les propriétés de l'exe. Nettoyage interne du code : le nom interne ShaderBeam devient Nbeam.
+- Info-bulles et traductions (français / anglais) mises à jour ; version 3.2.0 affichée dans le bandeau, la fenêtre « À propos » et les propriétés de l'exe.
 
 ## Corrections
 
-- Lumière et couleurs en HDR / float16 avec le balayage : la capture linéaire n'est plus traitée comme du sRGB (couleurs ternes, ombres écrasées), l'énergie est conservée pour les pixels très clairs.
+- En 3D avec une seule sous-image (Hz de l'écran = Hz de l'émetteur), la section Rendu / Shader est grisée et l'image passe sans retouche, avec un message qui l'explique.
+- « Unable to open shader file » : le shader est maintenant cherché à côté de l'exe, même après l'ouverture d'une boîte de dialogue de fichiers.
 
 ## Problèmes connus
 
@@ -34,7 +29,6 @@ Mise à jour de la version 3.0.0 : un effet de balayage unique et sans frange de
 ## Contenu de l'archive
 
 - `Nbeam3DVision.exe` : le programme (il lance aussi la fenêtre du test des voitures)
-- `Nbeam3DVision.pdb` : les symboles, pour que le journal de plantage indique les noms des fonctions (facultatif, à garder à côté de l'exe)
 - `Shaders\bfi.hlsl` : le shader du balayage MPRT (à garder à côté de l'exe)
 - `README.md` : le mode d'emploi complet ; `RELEASE.md` : ces notes
 - `LICENSE`, `THIRD_PARTY_NOTICES.md` : licences
@@ -42,7 +36,7 @@ Mise à jour de la version 3.0.0 : un effet de balayage unique et sans frange de
 ## Installation / mise à jour
 
 1. Décompressez l'archive dans un dossier où Nbeam peut écrire.
-2. Pour une mise à jour, quittez d'abord Nbeam par le menu de l'icône de notification, puis remplacez l'exe, le `.pdb` et le dossier `Shaders` (supprimez l'ancien `CRTBeamSimulator.hlsl`). Vos profils (`Profils\`) et votre configuration sont conservés.
+2. Pour une mise à jour, quittez d'abord Nbeam par le menu de l'icône de notification, puis remplacez l'exe et le dossier `Shaders` (supprimez l'ancien `CRTBeamSimulator.hlsl`). Vos profils (`Profils\`) et votre configuration sont conservés.
 3. Lancez `Nbeam3DVision.exe`.
 
 **2D vers 3D (IA)** : `onnxruntime.dll`, `onnxruntime_providers_shared.dll` et le modèle `.onnx` ne sont **pas fournis** (licence et taille). Copiez-les vous-même à côté de l'exe (voir le README). Sans eux, tout le reste fonctionne.
@@ -57,4 +51,4 @@ Mise à jour de la version 3.0.0 : un effet de balayage unique et sans frange de
 
 Licence MIT. Basé sur [ShaderBeam](https://github.com/mausimus/ShaderBeam) de mausimus. Crédits complets dans le README.
 
-**Full Changelog** : https://github.com/anto1444/Nbeam3DVision/compare/v3.0.0...v3.1.0
+**Full Changelog** : https://github.com/anto1444/Nbeam3DVision/compare/v3.1.0...v3.2.0

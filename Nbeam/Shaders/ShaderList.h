@@ -9,13 +9,15 @@ MIT License
 
 #include "SimpleBFIShader.h"
 #include "BfiSweepShader.h"
+#include "DlpRvbShader.h"
 
 namespace Nbeam
 {
 
-// The number of a shader is the number saved in the profiles (shaderKind): 0 = BFI, 1 = Sweep BFI via MPRT
+// The number of a shader is the number saved in the profiles (shaderKind): 0 = BFI, 1 = Sweep BFI via MPRT, 2 = DLP RVB
 static ShaderProfile* s_shaders[] = {
     new SimpleBFIShader(),
     new BfiSweepShader(),
+    new DlpRvbShader(),
 };
 }

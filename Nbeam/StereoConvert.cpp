@@ -241,6 +241,8 @@ void StereoConverter::Convert(ID3D11DeviceContext* ctx, ID3D11ShaderResourceView
 {
     if(!m_vs || format == StereoSource::Off)
         return;
+    if(format == StereoSource::Katanga)
+        format = StereoSource::SideBySide; // (received side by side)
     if(format == StereoSource::AiDepth && (!depth || !ai))
         return;
 

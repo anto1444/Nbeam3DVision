@@ -1594,7 +1594,7 @@ void Options::PeekProfile(const std::string& file, bool& stereo)
         if(ini.has("emitter") && ini.get("emitter").has("sourceFormat"))
         {
             const int src = atoi(ini.get("emitter").get("sourceFormat").c_str());
-            stereo        = src >= 1 && src <= 6;
+            stereo        = src >= 1 && src <= 7;
             if(ini.get("emitter").has("autoSource") && atoi(ini.get("emitter").get("autoSource").c_str()) == 1)
                 stereo = true;
         }
@@ -1744,7 +1744,7 @@ void Options::Save(const ShaderManager& shaderManager) const
         SAVE_BOOL(s, rememberSettings);
         if(rememberSettings)
         {
-            s["shaderKind"] = std::to_string(shaderProfileNo); // 0 = BFI, 1 = Sweep BFI via MPRT (profiles before this version: "shaderProfileNo", see Load)
+            s["shaderKind"] = std::to_string(shaderProfileNo); // 0 = BFI, 1 = Sweep BFI via MPRT, 2 = DLP RVB (profiles before this version: "shaderProfileNo", see Load)
             SAVE_INT(s, captureAdapterNo)
             SAVE_INT(s, shaderAdapterNo)
             SAVE_INT(s, captureDisplayNo)

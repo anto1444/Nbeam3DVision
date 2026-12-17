@@ -68,6 +68,11 @@ static float QuerySdrWhiteScale(const wchar_t* gdiName)
 static std::atomic<bool> s_hdrOn { false };
 static std::atomic<bool> s_hdrKnown { false };
 
+float Nbeam::SdrWhiteScale()
+{
+    return s_hdrOn ? s_sdrWhiteScale : 1.0f;
+}
+
 static void RefreshHdrState(HWND hWnd)
 {
     bool on         = false;
@@ -125,7 +130,7 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg
 
 // About: one line per row, each centred in the window (the version is the one of the release notes below)
 const char* NBEAM_ABOUT = NBEAM_TITLE "\n"
-                               "Version 3.1.0\n"
+                               "Version 3.2.0\n"
                                "Made by anto1444, 2026\n"
                                "\n"
                                "Based on ShaderBeam (c) 2025-2026 mausimus\n"
@@ -136,7 +141,7 @@ const char* NBEAM_ABOUT = NBEAM_TITLE "\n"
                                "Timothy Lottes @NOTimothyLottes\n"
                                "https://blurbusters.com/crt";
 const char* NBEAM_ABOUT_FR = NBEAM_TITLE "\n"
-                                  "Version 3.1.0\n"
+                                  "Version 3.2.0\n"
                                   "Fait par anto1444, 2026\n"
                                   "\n"
                                   "Bas\303\251 sur ShaderBeam (c) 2025-2026 mausimus\n"
@@ -706,7 +711,7 @@ void UI::RenderHudHeader(float height)
     if(m_logo)
         dl->AddImage(ImTextureRef((ImTextureID)(uintptr_t)m_logo.get()), ImVec2(logoX, p0.y + (height - logoSz) * 0.5f), ImVec2(logoX + logoSz, p0.y + (height + logoSz) * 0.5f));
     dl->AddText(font, titleSz, ImVec2(titleX, p0.y + height * 0.5f - titleSz * 0.95f), cOnAcc, title);
-    dl->AddText(font, verSz, ImVec2(titleX, p0.y + height * 0.5f + fs * 0.1f), cOnAcc, "v3.1.0");
+    dl->AddText(font, verSz, ImVec2(titleX, p0.y + height * 0.5f + fs * 0.1f), cOnAcc, "v3.2.0");
 
     // output mode (like "3440 x 1440 | 240Hz")
     char mode[64];
@@ -1204,25 +1209,55 @@ void UI::Render()
 
             SectionHeader(Tr("Shader"));
 
+            // with a single subframe the effects are not visible and the renderer passes the picture through untouched: the shader and its
+            // parameters are greyed out. Same when the 3D emitter rate sets that single subframe (display Hz = emitter Hz).
+            const bool noEffects = m_options.subFrames <= 1;
+            const bool noEffects3D = noEffects && activeMode == SF_MANUAL && m_options.StereoLinked();
+            if(noEffects)
+                ImGui::BeginDisabled();
             {
-                // two choices, one above the other, with a vertical switch: up = BFI, down = sweep BFI via MPRT
-                bool sweep = m_options.shaderProfileNo == 1;
-                if(VerticalSelector("##shaderkind", Tr("BFI"), Tr("MPRT sweep"), &sweep))
+                // the effect: a drop-down list, BFI or DLP RVB. BFI keeps a switch just below: on = sweep BFI via MPRT, off = plain BFI.
+                static int s_lastKind = 0; // the BFI / sweep choice to come back to when DLP RVB is left
+                bool       dlp        = m_options.shaderProfileNo == 2;
+                if(!dlp)
+                    s_lastKind = m_options.shaderProfileNo == 1 ? 1 : 0;
+                ImGui::PushItemWidth(m_fontSize * 16);
+                if(ImGui::BeginCombo(Tr("Effect"), dlp ? Tr("DLP RVB") : Tr("BFI"), 0))
                 {
-                    m_options.shaderProfileNo = sweep ? 1 : 0;
-                    m_liveReloadRequired      = true; // the shader is switched live (no restart)
+                    if(ImGui::Selectable(Tr("BFI"), !dlp) && dlp)
+                    {
+                        m_options.shaderProfileNo = s_lastKind;
+                        m_liveReloadRequired      = true; // the shader is switched live (no restart)
+                    }
+                    if(ImGui::Selectable(Tr("DLP RVB"), dlp) && !dlp)
+                    {
+                        m_options.shaderProfileNo = 2;
+                        m_liveReloadRequired      = true;
+                    }
+                    ImGui::EndCombo();
+                }
+                ImGui::PopItemWidth();
+                if(!dlp)
+                {
+                    bool sweep = s_lastKind == 1; // on = MPRT sweep, off = plain BFI
+                    if(ToggleSwitch(Tr("MPRT sweep"), &sweep))
+                    {
+                        m_options.shaderProfileNo = sweep ? 1 : 0;
+                        m_liveReloadRequired      = true;
+                    }
                 }
             }
-            ShowHelpMarker(Tr("Effect to use. BFI (switch up): black frames inserted between the images. MPRT sweep (switch down): the picture is lit band by band like a CRT beam, with one pulse per pixel as long as its brightest colour, so a moving coloured edge has no colour fringe."));
+            if(noEffects)
+                ImGui::EndDisabled();
+            ShowHelpMarker(Tr("Effect to use. BFI: black frames inserted between the images; the \"MPRT sweep\" switch under it (on) lights the picture band by band like a CRT beam instead, with one pulse per pixel as long as its brightest colour, so a moving coloured edge has no colour fringe (off: plain BFI). DLP RVB: a separate effect, the picture changes colour with every new image (red / cyan, or red / green / blue), like a DLP colour wheel, and keeps that colour for all the SubFrames of the image."));
 
-            // with a single subframe the effects are not visible: the parameters are greyed out
-            const bool noEffects = m_options.subFrames <= 1;
             // the parameters are invisible and inert but keep their room, so nothing below them moves
             if(noEffects)
             {
                 const ImVec2 notePos = ImGui::GetCursorPos();
                 ImGui::PushTextWrapPos(0.0f);
-                ImGui::TextDisabled("%s", Tr("Effects need 2 or more SubFrames: the shader is off and its parameters are hidden."));
+                ImGui::TextDisabled("%s", noEffects3D ? Tr("3D with one SubFrame (display Hz = emitter Hz): the Render / Shader section is off, the picture goes through untouched.")
+                                                      : Tr("Effects need 2 or more SubFrames: the shader is off and its parameters are hidden."));
                 ImGui::PopTextWrapPos();
                 ImGui::SetCursorPos(notePos); // the note sits on top of the hidden parameters, it takes no room
                 ImGui::BeginDisabled();
@@ -1249,7 +1284,7 @@ void UI::Render()
                         SliderFloatStep(Tr(p.name.c_str()), p.p.fp.value, p.p.fp.min, p.p.fp.max, p.p.fp.max - p.p.fp.min >= 0.1f ? "%.2f" : "%.3f", AutoStep(p.p.fp.min, p.p.fp.max));
                     break;
                 case ParameterType::ParamInt: {
-                    if(p.name == "LCD Anti-retention")
+                    if(p.name == "LCD Anti-retention" || p.name == "3 Colors")
                     {
                         bool on = *p.p.ip.value != 0; // Force Off / Auto: a check box
                         if(ToggleSwitch(Tr(p.name.c_str()), &on))
@@ -3347,7 +3382,7 @@ bool UI::BannerActive() const
 // shown for 3 seconds when a 3D mode is active: tells that the emitter is on (or could not start)
 void UI::RenderBanner()
 {
-    static const char* formats[] = { "Off", "SBS", "TB", "Checkerboard", "2D to 3D (AI)", "Interlaced H", "Interlaced V" };
+    static const char* formats[] = { "Off", "SBS", "TB", "Checkerboard", "2D to 3D (AI)", "Interlaced H", "Interlaced V", "Katanga" };
     const ImU32 accent = IM_COL32((int)(m_options.hud.r * 255), (int)(m_options.hud.g * 255), (int)(m_options.hud.b * 255), 255);
 
     struct Line
@@ -3409,7 +3444,7 @@ void UI::RenderBanner()
         }
         else
         {
-        std::string fmtName = Tr(formats[(fmt >= 0 && fmt < 7) ? fmt : 0]);
+        std::string fmtName = Tr(formats[(fmt >= 0 && fmt < 8) ? fmt : 0]);
         if(m_options.emitter.autoSource)
             fmtName = std::string(Tr("Auto")) + ": " + fmtName;
         lines.push_back({ failed ? std::string(Tr("3D emitter: NOT FOUND (see Status)")) : std::string(Tr("3D emitter ON  -  ")) + fmtName,
@@ -3577,7 +3612,7 @@ void UI::RenderMenu()
     // 3D mode (restarts the 3D renderer: applied when the button is released)
     if(!s.autoSource)
     {
-        static const char* kNames[] = { "Off", "Side by Side (SBS)", "Top and Bottom (TB)", "Checkerboard", "2D to 3D (AI)", "Interlaced horizontal", "Interlaced vertical" };
+        static const char* kNames[] = { "Off", "Side by Side (SBS)", "Top and Bottom (TB)", "Checkerboard", "2D to 3D (AI)", "Interlaced horizontal", "Interlaced vertical", "Katanga (sent by the game)" };
         static std::vector<std::string> s_missing;
         static ULONGLONG                s_missingAt = 0;
         if(now - s_missingAt > 2000)
@@ -3588,10 +3623,10 @@ void UI::RenderMenu()
         const bool aiOk = s_missing.empty();
         Item       it;
         it.label   = Tr("3D Source Format");
-        static const int kOrder[7] = { 0, 1, 2, 3, 5, 6, 4 };
-        it.count   = 7;
+        static const int kOrder[8] = { 0, 1, 2, 3, 5, 6, 7, 4 };
+        it.count   = 8;
         it.cur     = 0;
-        for(int k = 0; k < 7; k++)
+        for(int k = 0; k < 8; k++)
             if(kOrder[k] == (int)s.sourceFormat)
                 it.cur = k;
         it.name    = [](int p) { return std::string(Tr(kNames[kOrder[p]])); };

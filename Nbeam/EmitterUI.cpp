@@ -9,6 +9,7 @@ MIT License
 #include "UIWidgets.h"
 #include "Lang.h"
 #include "DepthAI.h"
+#include "KatangaLink.h"
 #include <cstdio>
 #include <map>
 #include <string>
@@ -38,8 +39,8 @@ static bool OpenNode(const char* label, bool header)
     return true;
 }
 
-static const char* kSourceNames[] = { "Off", "Side by Side (SBS)", "Top and Bottom (TB)", "Checkerboard", "2D to 3D (AI)", "Interlaced horizontal", "Interlaced vertical" }; // (indexed by StereoSource)
-static const int   kSourceOrder[7]  = { 0, 1, 2, 3, 5, 6, 4 };                                                                                         // (order shown in the list)
+static const char* kSourceNames[] = { "Off", "Side by Side (SBS)", "Top and Bottom (TB)", "Checkerboard", "2D to 3D (AI)", "Interlaced horizontal", "Interlaced vertical", "Katanga (sent by the game)" }; // (indexed by StereoSource)
+static const int   kSourceOrder[8]  = { 0, 1, 2, 3, 5, 6, 7, 4 };                                                                                         // (order shown in the list)
 
 bool RenderEmitterPanel(StereoEmitterSettings& s, EmitterPanelContext& ctx)
 {
@@ -72,7 +73,7 @@ bool RenderEmitterPanel(StereoEmitterSettings& s, EmitterPanelContext& ctx)
     // ---- 3D rendering ----
     SectionHeader(Tr("3D Rendering"));
     int src = (int)s.sourceFormat;
-    const char* sourceNames[7] = { Tr(kSourceNames[0]), Tr(kSourceNames[1]), Tr(kSourceNames[2]), Tr(kSourceNames[3]), Tr(kSourceNames[4]), Tr(kSourceNames[5]), Tr(kSourceNames[6]) };
+    const char* sourceNames[8] = { Tr(kSourceNames[0]), Tr(kSourceNames[1]), Tr(kSourceNames[2]), Tr(kSourceNames[3]), Tr(kSourceNames[4]), Tr(kSourceNames[5]), Tr(kSourceNames[6]), Tr(kSourceNames[7]) };
     static std::vector<std::string> missing;
     static bool                     wasOpen = false;
     {
@@ -84,14 +85,14 @@ bool RenderEmitterPanel(StereoEmitterSettings& s, EmitterPanelContext& ctx)
     }
     if(!s.autoSource) // (hidden while the Auto source is on: it chooses the format)
     {
-        const bool srcOpen = ImGui::BeginCombo(Tr("3D Source Format"), sourceNames[std::clamp(src, 0, 6)]);
+        const bool srcOpen = ImGui::BeginCombo(Tr("3D Source Format"), sourceNames[std::clamp(src, 0, 7)]);
         if(srcOpen)
         {
             // 2D to 3D (AI) needs files next to the exe: checked each time the list is opened, greyed out with the missing files listed
             if(!wasOpen)
                 missing = MissingAiFilesNextToExe();
             wasOpen = true;
-            for(int k = 0; k < 7; k++)
+            for(int k = 0; k < 8; k++)
             {
                 const int  i     = kSourceOrder[k];
                 const bool aiOff = i == 4 && !missing.empty();
@@ -115,6 +116,19 @@ bool RenderEmitterPanel(StereoEmitterSettings& s, EmitterPanelContext& ctx)
         else
             wasOpen = false;
         Help(Tr("Layout of the 3D content you capture.\nOff: 3D is disabled and the emitters are switched off.\nSBS / TB / Checkerboard / Interlaced: each captured frame holds both eyes; Nbeam extracts one eye, scales it to full screen and shows it alternately.\nThe eye changes every SubFrames output frames (eye rate = display Hz / SubFrames, e.g. 240 Hz with SubFrames 4 = 60 Hz), so each eye gets its BFI / MPRT sweep sub-frames.\nThe emitters run whenever this is not Off. Changing this rebuilds the 3D renderer."));
+    }
+    if(s.sourceFormat == StereoSource::Katanga)
+    {
+        ImGui::PushTextWrapPos(0.0f);
+        const int state = g_katangaState;
+        if(state == KATANGA_CONNECTED)
+            ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.3f, 1.0f), Tr("Katanga: connected (%u x %u per eye)"), g_katangaEyeW.load(), g_katangaEyeH.load());
+        else if(state == KATANGA_FAILED)
+            ImGui::TextColored(ImVec4(1.0f, 0.30f, 0.30f, 1.0f), "%s", Tr("Katanga: the picture sent by the game cannot be opened (see the event log)."));
+        else
+            ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.1f, 1.0f), "%s", Tr("Katanga: waiting for the game (shown in 2D until then)."));
+        ImGui::PopTextWrapPos();
+        Help(Tr("For games running with a 3D mod that has a Katanga output (geo-11: direct_mode = katanga_vr in d3dxdm.ini; wiz3D). The mod hands both eyes, whole, straight to Nbeam: nothing is squeezed. Capture the game program; set the mod to this output before starting the game. If the eyes are reversed, use Swap Eyes."));
     }
     if(s.sourceFormat == StereoSource::SideBySide)
     {
@@ -295,7 +309,7 @@ bool RenderEmitterPanel(StereoEmitterSettings& s, EmitterPanelContext& ctx)
             int         method     = std::clamp(s.desyncMethod, 0, 1);
             if(ImGui::Combo(Tr("Correction method"), &method, kMethods, 2))
                 s.desyncMethod = method;
-            Help(Tr("How a micro-desync is corrected.\nOpen Duration -1/+1 us (old method): the Open Duration is changed by 1 us, which makes the emitter restart its offset (slight flicker at each correction).\nEarly signal sent again (new method): after a missed refresh, the signal that already went out too early is sent again at its right time. No change of the Open Duration, so no flicker; it only acts on a screen delay that moves by 1 to 8 refreshes."));
+            Help(Tr("How a micro-desync is corrected.\nOpen Duration -1/+1 us (old method): the Open Duration is changed by 1 us, which makes the emitter restart its offset (slight flicker at each correction).\nEarly signal sent again (new method): after a missed refresh, the signal that already went out too early is sent again at its right time, and the eye that was cut short is put back first so that it stays open for the late refresh. No change of the Open Duration, so no flicker; it only acts on a screen delay that moves by 1 to 8 refreshes."));
         }
 
         ToggleSwitch(Tr("Swap Eyes"), &s.swapEyes);
