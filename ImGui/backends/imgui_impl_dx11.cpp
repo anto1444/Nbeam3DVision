@@ -352,9 +352,9 @@ static void ImGui_ImplDX11_DestroyTexture(ImTextureData* tex)
 {
     if (ImGui_ImplDX11_Texture* backend_tex = (ImGui_ImplDX11_Texture*)tex->BackendUserData)
     {
-        IM_ASSERT(backend_tex->pTextureView == (ID3D11ShaderResourceView*)(intptr_t)tex->TexID);
-        backend_tex->pTextureView->Release();
-        backend_tex->pTexture->Release();
+        // Nbeam: after a lost graphics card the views can already be gone
+        if (backend_tex->pTextureView) backend_tex->pTextureView->Release();
+        if (backend_tex->pTexture) backend_tex->pTexture->Release();
         IM_DELETE(backend_tex);
 
         // Clear identifiers and mark as destroyed (in order to allow e.g. calling InvalidateDeviceObjects while running)
